@@ -1,0 +1,67 @@
+<!doctype html><html lang=zh><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,user-scalable=no"><title>星坠 · STARFALL</title>
+<style>*{margin:0}body{background:#040817;display:grid;place-items:center;height:100dvh;touch-action:none}canvas{width:min(100vw,56.25dvh);border-radius:16px;cursor:pointer}</style>
+<canvas width=810 height=1440></canvas>
+<script>
+const c=document.querySelector('canvas'),g=c.getContext('2d'),mint='#66ffed',red='#ff577b',gold='#ffd985',tau=2*Math.PI
+g.scale(2,2)
+let state=0,a=0,dir=1,items=[],score=0,best=0,hp,t,next,immune,last=0,trail=[]
+try{best=+localStorage.starfall||0}catch{}
+function tap(){
+ if(state===1){dir*=-1;return}
+ state=1;hp=3;score=t=next=immune=a=0;items=[];trail=[];dir=1
+}
+c.onpointerdown=tap
+onkeydown=e=>{if(e.code==='Space'&&!e.repeat)tap()}
+function dot(x,y,r,color,blur=0){g.shadowBlur=blur;g.shadowColor=color;g.fillStyle=color;g.beginPath();g.arc(x,y,r,0,tau);g.fill();g.shadowBlur=0}
+function label(s,y,size,color='white'){g.font='bold '+size+'px system-ui';g.textAlign='center';g.fillStyle=color;g.fillText(s,202,y)}
+function frame(now){
+ let dt=Math.min(.04,(now-last)/1000);last=now
+ let bg=g.createRadialGradient(180,326,5,200,350,390)
+ bg.addColorStop(0,'#263879');bg.addColorStop(.55,'#101939');bg.addColorStop(1,'#040817')
+ g.fillStyle=bg;g.fillRect(0,0,405,720)
+ for(let i=1;i<160;i++)dot(i*i*71.3%405,(i*137.53+now*.003*(i%4))%720,i%5*.27,'#adcaff88')
+ if(state===1){
+ t+=dt;immune-=dt;a+=dt*dir*2.35
+ if(t>=next){
+ let angle=Math.random()*tau
+ items.push({angle,r:230,good:true})
+ for(let j=0;j<Math.min(4,1+Math.floor(t/10));j++)items.push({angle:angle+1.1+j*1.28,r:230,good:false})
+ next=t+Math.max(.77,1.52-t*.018)
+ }
+ }else if(!state)a+=dt*.8
+ g.save();g.translate(202,348)
+ g.strokeStyle='#86dcff66';g.lineWidth=1.5;g.beginPath();g.arc(0,0,124,0,tau);g.stroke()
+ dot(0,0,56,'#817aff',46);dot(3,3,55,'#0a102b')
+ g.save();g.rotate(-.38);g.strokeStyle='#acacff';g.beginPath();g.ellipse(0,0,82,13,0,0,Math.PI);g.stroke();g.restore()
+ let x=124*Math.cos(a),y=124*Math.sin(a)
+ trail.push([x,y]);if(trail.length>23)trail.shift()
+ trail.forEach(([u,v],i)=>dot(u,v,i*.26,'#58ffeb55'))
+ dot(x,y,9,immune>0?gold:mint,25);dot(x,y,4,'white')
+ for(let b of items){
+ if(state===1)b.r-=dt*Math.min(155,83+t*1.6)
+ let u=Math.cos(b.angle)*b.r,v=Math.sin(b.angle)*b.r
+ dot(u,v,b.good?7:11,b.good?gold:red,23)
+ if(!b.good)dot(u,v,5,'#390f30')
+ if(state===1&&Math.hypot(x-u,y-v)<20){
+ b.r=0
+ if(b.good)score+=100
+ else if(immune<=0){hp--;immune=1;if(!hp)state=2}
+ }
+ }
+ items=items.filter(b=>b.r>56)
+ g.restore()
+ if(state===1){label('第 '+(1+Math.floor(t/10))+' 区   /   '+Math.floor(t)+' s',56,14,mint);label(score+Math.floor(t),116,42);label('♥  '.repeat(hp),612,22,red);label('轻触屏幕反向',666,15,'#bacbf6')}
+ else{
+ if(state===2&&score+Math.floor(t)>best){best=score+Math.floor(t);try{localStorage.starfall=best}catch{}}
+ label('S T A R F A L L    /    0 1',66,14,mint)
+ label(state?'本局  '+(score+Math.floor(t)):'星  坠',133,44)
+ label('最高纪录   '+best,171,14,'#b4caff')
+ label('收集金星  ·  避开红色陨石',536,17,gold)
+ label('点击或按空格改变公转方向',568,14,'#c6ddff')
+ g.fillStyle=mint;g.beginPath();g.roundRect(74,606,257,54,27);g.fill()
+ label(state?'再次出发':'进入轨道',640,18,'#08162e')
+ }
+ requestAnimationFrame(frame)
+}
+requestAnimationFrame(frame)
+</script></html>
